@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.adanali.async.imageprocessor</groupId>
-    <artifactId>Asynchronous-Image-Processor-API</artifactId>
+    <artifactId>DiviPix</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>

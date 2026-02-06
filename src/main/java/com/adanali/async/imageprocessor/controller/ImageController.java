@@ -1,5 +1,6 @@
 package com.adanali.async.imageprocessor.controller;
 
+import com.adanali.async.imageprocessor.handler.ImageHandler;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
