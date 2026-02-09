@@ -1,25 +1,32 @@
 package com.adanali.async.imageprocessor.handler;
 
 import com.adanali.async.imageprocessor.service.ImageProcessingService;
+import com.adanali.async.imageprocessor.util.MultipartParser;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.util.UUID;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 public class ImageHandler implements HttpHandler {
-    private final File tempDirectory;
+    private File tempDirectory;
 
     public ImageHandler(){
-        this.tempDirectory = new File(System.getProperty("java.io.tmpdir") + File.separator + "divipix-uploads");
-        if (!tempDirectory.exists()){
-            tempDirectory.mkdir();
+        Path tempPath = Paths.get(System.getProperty("java.io.tmpdir"), "DiviPix-uploads");
+        try {
+            if (Files.notExists(tempPath)) {
+                Files.createDirectories(tempPath);
+            }
+            this.tempDirectory = tempPath.toFile();
+        } catch (IOException e) {
+            this.tempDirectory = new File(System.getProperty("java.io.tmpdir"));
         }
     }
 
@@ -41,19 +48,36 @@ public class ImageHandler implements HttpHandler {
     }
 
     private void handlePost(HttpExchange exchange) throws IOException {
-        System.out.println("Received POST Request");
 
-        String tempFileName = UUID.randomUUID().toString() + ".jpg";
-        File targetFile = new File(tempDirectory, tempFileName);
+        String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
 
-        try (InputStream is = exchange.getRequestBody()) {
-            Files.copy(is, targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        if (contentType == null || !contentType.startsWith("multipart/form-data") || !contentType.contains("boundary=")){
+            sendResponse(exchange,400,"Missing Multipart Boundary");
+            return;
         }
 
-        String code = ImageProcessingService.INSTANCE.offerImage(targetFile);
+        String boundary = contentType.substring(contentType.indexOf("boundary=") + 9);
 
-        String response = "{ \"code\": \"" + code + "\" }";
-        sendResponse(exchange, 202, response);
+        if (boundary.startsWith("\"") && boundary.endsWith("\"")) {
+            boundary = boundary.substring(1, boundary.length() - 1);
+        }
+        try {
+            File targetFile = MultipartParser.saveMultipartFile(exchange.getRequestBody(),boundary,tempDirectory);
+
+            BufferedImage image = ImageIO.read(targetFile);
+            if (image == null) {
+                targetFile.delete(); // Delete fake files
+                sendResponse(exchange, 400, "Invalid file format. Please upload an image.");
+                return;
+            }
+
+            String code = ImageProcessingService.INSTANCE.offerImage(targetFile);
+
+            String response = "{ \"code\": \"" + code + "\" }";
+            sendResponse(exchange, 202, response);
+        } catch (IOException e) {
+            sendResponse(exchange,400,e.getMessage());
+        }
     }
 
     private void handleGet(HttpExchange exchange) throws IOException {
