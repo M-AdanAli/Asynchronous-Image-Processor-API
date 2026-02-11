@@ -3,7 +3,7 @@
 
 ![Java](https://img.shields.io/badge/Java-21%2B-orange) ![License](https://img.shields.io/badge/License-MIT-blue) ![Build Status](https://img.shields.io/badge/build-passing-brightgreen) ![Architecture](https://img.shields.io/badge/Architecture-Fork%2FJoin-red)
 
-**DiviPix** (formerly [M-AdanAli/Asynchronous-Image-Processor]) is a robust, headless REST API built entirely in **pure Java (JDK 21)** without any external frameworks like Spring or Apache Commons.
+**DiviPix** (formerly [Asynchronous Image Processor](https://github.com/M-AdanAli/Asynchronous-Image-Processor)) is a robust, headless REST API built entirely in **pure Java (JDK 21)** without any external frameworks like Spring or Apache Commons.
 
 It is designed to handle high-resolution image processing tasks asynchronously using the **Divide-and-Conquer** paradigm. By leveraging Java's `ForkJoinPool` and `RecursiveAction`, DiviPix splits massive images into smaller tiles, processes them in parallel across available CPU cores, and seamlessly recombines them and that too maintaining a non-blocking, stateless HTTP architecture.
 
