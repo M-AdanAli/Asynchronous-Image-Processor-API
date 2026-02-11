@@ -49,4 +49,23 @@ public class FilesUtil {
     public static String sanitizeFilename(String filename) {
         return new File(filename).getName();
     }
+
+    public static void cleanDirectory(File directory) {
+        if (directory == null || !directory.exists() || !directory.isDirectory()) {
+            return;
+        }
+
+        File[] files = directory.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile()) {
+                    boolean deleted = file.delete();
+                    if (!deleted) {
+                        System.err.println("Failed to delete startup file: " + file.getName());
+                    }
+                }
+            }
+            System.out.println("FileUtils: Cleaned directory " + directory.getAbsolutePath());
+        }
+    }
 }

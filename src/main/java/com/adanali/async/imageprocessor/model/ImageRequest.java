@@ -7,6 +7,7 @@ public class ImageRequest {
     private final String requestId;
     private final File originalImage;
     private final LocalDateTime createdTime;
+    private LocalDateTime completedTime;
     private File processedImage;
     private volatile ProcessingStatus status;
     private String errorMessage;
@@ -25,9 +26,16 @@ public class ImageRequest {
     public void setProcessedFile(File processedFile) { this.processedImage = processedFile; }
 
     public ProcessingStatus getStatus() { return status; }
-    public void setStatus(ProcessingStatus status) { this.status = status; }
+    public void setStatus(ProcessingStatus status) {
+        this.status = status;
+        if (status == ProcessingStatus.COMPLETED || status == ProcessingStatus.FAILED) {
+            this.completedTime = LocalDateTime.now();
+        }
+    }
 
     public LocalDateTime getCreatedTime() { return createdTime; }
+
+    public LocalDateTime getCompletedTime() {return completedTime;}
 
     public String getErrorMessage() { return errorMessage; }
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }

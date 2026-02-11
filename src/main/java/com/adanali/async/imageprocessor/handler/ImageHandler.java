@@ -31,6 +31,7 @@ public class ImageHandler implements HttpHandler {
         } catch (IOException e) {
             this.tempDirectory = new File(System.getProperty("java.io.tmpdir"));
         }
+        FilesUtil.cleanDirectory(tempDirectory);
     }
 
     @Override

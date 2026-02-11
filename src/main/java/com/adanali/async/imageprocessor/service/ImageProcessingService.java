@@ -12,7 +12,9 @@ import java.awt.image.DataBufferInt;
 import java.awt.Graphics2D;
 import java.io.File;
 import java.io.IOException;
-import java.util.Optional;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.util.concurrent.*;
 
 public enum ImageProcessingService {
@@ -21,11 +23,20 @@ public enum ImageProcessingService {
     private final ConcurrentHashMap<String,ImageRequest> requestStorage;
     private final ExecutorService processManager;
     private final ForkJoinPool processExecutor;
+    private final ScheduledExecutorService janitor;
 
     ImageProcessingService(){
         requestStorage = new ConcurrentHashMap<>();
         processManager = Executors.newFixedThreadPool(4);
         processExecutor = ForkJoinPool.commonPool();
+
+        janitor = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "Janitor-Thread");
+            t.setDaemon(true); // Don't block shutdown
+            return t;
+        });
+
+        janitor.scheduleAtFixedRate(this::performCleanup, 1, 1, TimeUnit.MINUTES);
     }
 
     public void offerImage(File originalImage, String imageId){
@@ -104,6 +115,7 @@ public enum ImageProcessingService {
         System.out.println("Shutting down ProcessingService...");
 
         processManager.shutdown();
+        janitor.shutdownNow();
 
         try {
             if (!processManager.awaitTermination(5, TimeUnit.SECONDS)) {
@@ -115,5 +127,37 @@ public enum ImageProcessingService {
             Thread.currentThread().interrupt();
         }
         System.out.println("ProcessingService stopped.");
+    }
+
+    private void performCleanup() {
+        System.out.println("[Janitor] Scanning for expired Image Requests...");
+        LocalDateTime now = LocalDateTime.now();
+        long totalMinutes = 5;
+
+        requestStorage.values().removeIf(request -> {
+
+            boolean isCompleted = (request.getStatus() == ProcessingStatus.COMPLETED || request.getStatus() == ProcessingStatus.FAILED);
+            if (!isCompleted) return false;
+
+            if (request.getCompletedTime() == null) return false;
+            long minutesSinceCompletion = Duration.between(request.getCompletedTime(), now).toMinutes();
+
+            if (minutesSinceCompletion >= totalMinutes) {
+                System.out.println("[Janitor] Cleaning up Image with ID " + request.getRequestId());
+                deleteFileSafe(request.getOriginalFile());
+                deleteFileSafe(request.getProcessedFile());
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void deleteFileSafe(File file) {
+        if (file != null && file.exists()) {
+            boolean deleted = file.delete();
+            if (!deleted) {
+                System.err.println("Failed to delete file: " + file.getAbsolutePath());
+            }
+        }
     }
 }
