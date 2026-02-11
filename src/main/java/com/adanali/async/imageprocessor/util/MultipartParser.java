@@ -37,8 +37,8 @@ public class MultipartParser {
             throw new IOException("Invalid file type: " + filename + ". Only images are allowed.");
         }
 
-        String safeFilename = new File(filename).getName();
-        String uniqueFileName = UUID.randomUUID()+" - "+safeFilename;
+        String safeFilename = FilesUtil.sanitizeFilename(filename);
+        String uniqueFileName = UUID.randomUUID()+"_"+safeFilename;
         File targetFile = new File(parentDir, uniqueFileName);
 
         try (FileOutputStream outputStream = new FileOutputStream(targetFile)) {
@@ -123,9 +123,6 @@ public class MultipartParser {
                 lower.endsWith(".bmp") ||
                 lower.endsWith(".tiff") ||
                 lower.endsWith(".tif") ||
-                lower.endsWith(".webp") ||
-                lower.endsWith(".heic") ||
-                lower.endsWith(".heif") ||
-                lower.endsWith(".svg");
+                lower.endsWith(".webp");
     }
 }

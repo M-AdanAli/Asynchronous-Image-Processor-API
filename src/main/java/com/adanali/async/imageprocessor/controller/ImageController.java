@@ -1,6 +1,7 @@
 package com.adanali.async.imageprocessor.controller;
 
 import com.adanali.async.imageprocessor.handler.ImageHandler;
+import com.adanali.async.imageprocessor.service.ImageProcessingService;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -21,12 +22,13 @@ public class ImageController {
 
     public void start(){
         httpServer.start();
-        System.out.println("Image Processing Server started on the address : "+httpServer.getAddress());
+        System.out.println("DiviPix Server started on the port : "+httpServer.getAddress().getPort());
     }
 
     public void stop(){
-        httpServer.stop(0);
+        httpServer.stop(1);
         executorService.shutdown();
-        System.out.println("Image Processing Server stopped.");
+        ImageProcessingService.INSTANCE.shutdown();
+        System.out.println("DiviPix Server stopped.");
     }
 }
